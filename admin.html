@@ -1,0 +1,177 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>NOMA | Painel</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--v:#5e0f14;--r:#b3142b;--bg:#f6f4f0;--c:#fff;--t:#241214;--b:#9996;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root{--bg:#190a0c;--c:#261013;--t:#f4ece8;--v:#8a2a31;color-scheme:dark}}
+*{box-sizing:inherit;margin:0}body{background:var(--bg);color:var(--t);font:16px/1.5 Figtree,sans-serif}
+h1,h2{font-family:Fraunces,serif;font-weight:600;line-height:1.15}
+button{font:600 .9rem Figtree,sans-serif;border:0;border-radius:2px;padding:10px 16px;background:var(--v);color:#fff;cursor:pointer}
+button.o{background:none;color:var(--t);border:1px solid var(--b)}button.del{background:none;color:var(--r);border:1px solid var(--r)}button:disabled{opacity:.5}
+input,select,textarea{width:100%;padding:11px;border:1px solid var(--b);background:var(--c);color:var(--t);font:inherit;border-radius:2px}
+label{display:block;font-size:.85rem;font-weight:600;margin:14px 0 4px}
+#login{max-width:380px;margin:0 auto;padding:12vh 20px}#login h1{font-size:2rem;margin-bottom:6px}#login button{width:100%;margin-top:18px}
+#msg{position:sticky;top:0;z-index:9;background:var(--r);color:#fff;padding:10px 5%;text-align:center}#msg.ok{background:#1d6b3a}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 5%;border-bottom:1px solid var(--b);flex-wrap:wrap}
+main{padding:20px 5% 60px;max-width:900px;margin:0 auto}.bar{display:flex;gap:10px;margin-bottom:16px}.bar input{flex:1}
+.card{display:flex;gap:12px;align-items:center;background:var(--c);padding:10px;margin-bottom:10px;flex-wrap:wrap}
+.card img,.card .ph{width:64px;height:85px;object-fit:cover;background:var(--b);flex:none}.inf{flex:1;min-width:150px}.inf small{display:block;opacity:.75}
+.acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.acts button{padding:8px 12px}
+.tg{display:flex;align-items:center;gap:6px;font-size:.85rem}.tg input{width:auto;margin:0}
+dialog{margin:auto;width:min(560px,100%);max-height:100%;border:0;background:var(--bg);color:var(--t);padding:20px}dialog::backdrop{background:#0009}
+.vr{display:flex;gap:8px;margin-top:8px}.vr .st{width:100px}.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.chips button{padding:6px 12px}
+#im{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;margin-top:8px}
+.ft{position:relative}.ft img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block}.ft button{width:100%;padding:4px;font-size:.75rem;margin-top:3px}
+.ft .x{position:absolute;top:4px;right:4px;width:26px;padding:2px;border-radius:50%;margin:0}
+.fin{display:flex;gap:10px;margin-top:22px}.fin button{flex:1}.vazio{text-align:center;opacity:.7;padding:40px 0}
+</style></head><body>
+<p id="msg" hidden role="alert"></p>
+<section id="login" hidden><h1>NOMA</h1><p>Painel administrativo</p>
+<form id="lf"><label for="em">E-mail</label><input id="em" type="email" autocomplete="username" required>
+<label for="pw">Senha</label><input id="pw" type="password" autocomplete="current-password" required>
+<button id="lb">Entrar</button></form></section>
+<div id="app" hidden>
+<div class="top"><h1>Produtos</h1><div class="acts"><span id="who"></span><button class="o" id="sair">Sair</button></div></div>
+<main><div class="bar"><input id="q" placeholder="Buscar produto" aria-label="Buscar produto"><button id="novo">+ Novo</button></div><div id="lista"></div></main></div>
+<dialog id="f"><h2 id="ft">Produto</h2>
+<form id="pf">
+<label for="nm">Nome</label><input id="nm" required maxlength="120">
+<label for="pr">Preço (R$)</label><input id="pr" inputmode="decimal" required placeholder="189,90">
+<label for="ct">Categoria</label><select id="ct" required></select><small id="dc" hidden>Categoria inativa: o produto não aparece nela no site. Escolha uma categoria ativa para publicá-lo.</small>
+<label for="ds">Descrição</label><textarea id="ds" rows="4"></textarea>
+<label class="tg"><input id="at" type="checkbox"> Ativo (aparece no site)</label>
+<label>Tamanhos e estoque</label><div id="vs"></div>
+<div class="chips" id="ch"></div><button type="button" class="o" id="addv" style="margin-top:8px">+ Outro tamanho</button>
+<label>Fotos</label><input id="fi" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple>
+<div id="im"></div>
+<div class="fin"><button type="button" class="o" id="cn">Cancelar</button><button id="sv">Salvar</button></div>
+</form></dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const URL_SB='https://yvqrinqcfkkiiptkimhl.supabase.co',ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl2cXJpbnFjZmtraWlwdGtpbWhsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcxOTUzNTIsImV4cCI6MjExMjc3MTM1Mn0.nBpePPo086mfPJ2qRVlMBbyfNseTnQTLvW0azmHlPzg',BUCKET='product-images';
+const SB=supabase.createClient(URL_SB,ANON),$=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const R=v=>Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const slug=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+let t0;const msg=(t,ok)=>{const m=$('msg');clearTimeout(t0);m.textContent=t||'';m.className=ok?'ok':'';m.hidden=!t;if(t&&ok)t0=setTimeout(()=>m.hidden=true,3000)};
+let CATS=[],PRODS=[],ED=null;
+const tela=(app)=>{$('app').hidden=!app;$('login').hidden=app};
+async function admin(user){
+ const{data,error}=await SB.from('profiles').select('role,display_name').eq('user_id',user.id).maybeSingle();
+ if(error||!data||data.role!=='admin'){await SB.auth.signOut();return false}
+ $('who').textContent=data.display_name||user.email;return true}
+async function iniciar(){
+ const{data}=await SB.auth.getSession();
+ if(data.session&&await admin(data.session.user)){tela(true);await carregar()}else tela(false)}
+$('lf').onsubmit=async e=>{e.preventDefault();$('lb').disabled=true;msg('');
+ const{data,error}=await SB.auth.signInWithPassword({email:$('em').value.trim(),password:$('pw').value});
+ if(error){msg('E-mail ou senha incorretos.')}
+ else if(!await admin(data.user)){msg('Acesso restrito a administradores.')}
+ else{$('pw').value='';tela(true);await carregar()}
+ $('lb').disabled=false};
+$('sair').onclick=async()=>{await SB.auth.signOut();PRODS=[];tela(false)};
+async function carregar(){
+ const c=await SB.from('categories').select('id,name,is_active').order('sort_order');
+ if(c.error)return msg('Erro ao carregar categorias.');CATS=c.data;
+ 
+ const p=await SB.from('products').select('*,categories(name),product_images(id,image_url,is_primary,sort_order),product_variants(id,size,stock_quantity)').order('created_at',{ascending:false});
+ if(p.error)return msg('Erro ao carregar produtos.');PRODS=p.data;lista()}
+function capa(p){const i=[...p.product_images].sort((a,b)=>b.is_primary-a.is_primary||a.sort_order-b.sort_order)[0];return i?i.image_url:''}
+function lista(){const q=slug($('q').value);const l=PRODS.filter(p=>slug(p.name).includes(q));
+ $('lista').innerHTML=l.length?l.map(p=>{const est=p.product_variants.reduce((a,v)=>a+v.stock_quantity,0),f=capa(p);
+ return `<div class="card">${f?`<img src="${esc(f)}" alt="">`:'<div class="ph"></div>'}<div class="inf"><b>${esc(p.name)}</b><small>${esc(p.categories?.name||'Sem categoria')} · ${R(p.price)}</small><small>Estoque: ${est} · ${p.product_images.length} foto(s)</small></div>
+ <div class="acts"><label class="tg"><input type="checkbox" data-t="${p.id}" ${p.is_active?'checked':''}> Ativo</label><button class="o" data-e="${p.id}">Editar</button><button class="del" data-d="${p.id}">Excluir</button></div></div>`}).join(''):'<p class="vazio">Nenhum produto.</p>'}
+$('q').oninput=lista;
+$('lista').onclick=async e=>{const b=e.target.closest('button');if(b){if(b.dataset.e)abrir(PRODS.find(p=>p.id==b.dataset.e));if(b.dataset.d)excluir(b.dataset.d)}};
+$('lista').onchange=async e=>{const id=e.target.dataset.t;if(!id)return;
+ const pr=PRODS.find(p=>p.id==id);if(e.target.checked&&(!pr.product_images.length||!pr.product_variants.length)){e.target.checked=false;return msg('Para ativar, o produto precisa de ao menos uma foto e um tamanho.')}
+ const{data,error}=await SB.from('products').update({is_active:e.target.checked}).eq('id',id).select('id');
+ if(error||!data.length){e.target.checked=!e.target.checked;msg('Não foi possível alterar o status.')}else{PRODS.find(p=>p.id==id).is_active=e.target.checked;msg(e.target.checked?'Produto ativado.':'Produto desativado.',1)}};
+const path=u=>u.split('/'+BUCKET+'/')[1];
+async function rmArq(urls){const ps=urls.map(path).filter(Boolean);if(!ps.length)return'';
+ const{data,error}=await SB.storage.from(BUCKET).remove(ps);
+ if(error)return'Não foi possível remover '+ps.length+' arquivo(s) do Storage ('+error.message+').';
+ const f=ps.length-(data?.length||0);return f>0?f+' arquivo(s) não foram removidos do Storage.':''}
+async function excluir(id){const p=PRODS.find(x=>x.id==id);if(!confirm('Excluir "'+p.name+'" e suas fotos? Isso não pode ser desfeito.'))return;
+ const r=await SB.from('products').delete().eq('id',id).select('id');if(r.error||!r.data.length)return msg('Não foi possível excluir: '+(r.error?.message||'sem permissão.'));
+ const w=await rmArq(p.product_images.map(i=>i.image_url));
+ if(w)msg('Produto excluído do banco, mas '+w+' Remova-os em Storage > product-images.');else msg('Produto excluído.',1);
+ carregar()}
+function linhaV(id,s,n){const d=document.createElement('div');d.className='vr';if(id)d.dataset.id=id;
+ d.innerHTML='<input class="sz" placeholder="Tamanho" maxlength="20" aria-label="Tamanho"><input class="st" type="number" min="0" aria-label="Estoque" placeholder="Estoque"><button type="button" class="o x" aria-label="Remover tamanho">✕</button>';
+ d.querySelector('.sz').value=s||'';d.querySelector('.st').value=n??0;d.querySelector('.x').onclick=()=>d.remove();$('vs').append(d)}
+$('ch').innerHTML=['PP','P','M','G','GG','Único'].map(s=>`<button type="button" class="o">${s}</button>`).join('');
+$('ch').onclick=e=>{const s=e.target.textContent;if(e.target.tagName=='BUTTON'&&![...document.querySelectorAll('.sz')].some(i=>i.value.trim().toLowerCase()==s.toLowerCase()))linhaV(null,s,0)};
+$('addv').onclick=()=>linhaV();
+const TIPOS=['image/jpeg','image/png','image/webp','image/avif'];
+function catOpts(sel){$('ct').innerHTML='<option value="">Selecione</option>'+CATS.filter(x=>x.is_active||x.id==sel).map(x=>`<option value="${esc(x.id)}">${esc(x.name)}${x.is_active?'':' (inativa)'}</option>`).join('');$('ct').value=sel||'';dica()}
+function dica(){const c=CATS.find(x=>x.id==$('ct').value);$('dc').hidden=!c||c.is_active}
+$('ct').onchange=dica;
+function abrir(p){ED={id:p?.id||null,imgs:(p?[...p.product_images].sort((a,b)=>a.sort_order-b.sort_order).map(i=>({id:i.id,url:i.image_url,pri:i.is_primary})):[]),rem:[],ativo0:p?p.is_active:false};
+ $('ft').textContent=p?'Editar produto':'Novo produto';$('nm').value=p?.name||'';$('pr').value=p?Number(p.price).toFixed(2).replace('.',','):'';
+ catOpts(p?.category_id);$('ds').value=p?.description||'';$('at').checked=p?p.is_active:true;$('fi').value='';$('vs').innerHTML='';
+ (p?p.product_variants:[]).forEach(v=>linhaV(v.id,v.size,v.stock_quantity));fotos();$('f').showModal()}
+$('novo').onclick=()=>abrir(null);$('cn').onclick=()=>$('f').close();
+function fotos(){$('im').innerHTML=ED.imgs.map((i,n)=>`<div class="ft"><img src="${esc(i.url)}" alt=""><button type="button" class="x" data-r="${n}" aria-label="Remover foto">✕</button><button type="button" class="${i.pri?'':'o'}" data-p="${n}">${i.pri?'Principal':'Tornar principal'}</button></div>`).join('')}
+$('im').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.r){const i=ED.imgs.splice(+b.dataset.r,1)[0];if(i.id)ED.rem.push(i);}
+ if(b.dataset.p)ED.imgs.forEach((i,n)=>i.pri=n==+b.dataset.p);fotos()};
+$('fi').onchange=()=>{[...$('fi').files].forEach(f=>{if(!TIPOS.includes(f.type))return msg('Formato não aceito: "'+f.name+'". Use JPG, PNG, WebP ou AVIF.');if(f.size>25e6)return msg('Foto muito grande: "'+f.name+'" (máx. 25 MB).');ED.imgs.push({file:f,url:URL.createObjectURL(f),pri:false})});$('fi').value='';fotos()};
+async function reduz(f){try{const b=await createImageBitmap(f),k=Math.min(1,1600/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);
+ const bl=await new Promise(r=>c.toBlob(r,'image/webp',.85));if(bl&&bl.type=='image/webp')return[bl,'webp']}catch(e){}return[f,(f.type.split('/')[1]||'jpg').replace('jpeg','jpg')]}
+function preco(s){s=String(s).trim().replace(/^R\$\s*/,'').replace(/\s/g,'');
+ const c=s.lastIndexOf(','),d=s.lastIndexOf('.');let n=s;
+ if(c>-1&&d>-1)n=c>d?s.replace(/\./g,'').replace(',','.'):s.replace(/,/g,'');
+ else if(c>-1)n=s.replace(',','.');
+ else if(d>-1){const q=s.split('.');n=(q.length>2||q[1].length==3)?(q[0].length>=1&&q[0].length<=3&&q.slice(1).every(x=>x.length==3)?q.join(''):''):s}
+ return /^\d+(\.\d{1,2})?$/.test(n)?Number(n):NaN}
+let SALVANDO=false;$('f').oncancel=e=>{if(SALVANDO)e.preventDefault()};
+const falha=(m,e)=>{throw Error(m+(e?.message?' ('+e.message+')':''))};
+$('pf').onsubmit=async e=>{e.preventDefault();if(SALVANDO)return;SALVANDO=true;$('sv').disabled=$('cn').disabled=true;msg('');
+ const avisos=[];let fase='dados';
+ try{
+  const pr=preco($('pr').value);if(isNaN(pr))throw Error('Preço inválido. Use, por exemplo, 189,90.');
+  const rows=[...document.querySelectorAll('.vr')].map(r=>({id:r.dataset.id||null,size:r.querySelector('.sz').value.trim(),stock_quantity:Math.max(0,parseInt(r.querySelector('.st').value)||0)})).filter(r=>r.size);
+  const ts=rows.map(r=>r.size.toLowerCase());if(new Set(ts).size<ts.length)throw Error('Há tamanhos repetidos.');
+  const quer=$('at').checked;
+  if(quer&&!rows.length)throw Error('Para ativar o produto, cadastre ao menos um tamanho.');
+  if(quer&&!ED.imgs.length)throw Error('Para ativar o produto, adicione ao menos uma foto.');
+  const v={name:$('nm').value.trim(),price:pr,description:$('ds').value.trim()||null,category_id:$('ct').value};
+  let id=ED.id;
+  if(id){const r=await SB.from('products').update(v).eq('id',id).select('id');if(r.error||!r.data.length)falha('Não foi possível atualizar o produto',r.error)}
+  else{v.slug=slug(v.name)+'-'+Math.random().toString(36).slice(2,6);v.is_active=false;
+   const r=await SB.from('products').insert(v).select('id').single();if(r.error)falha('Não foi possível criar o produto',r.error);id=ED.id=r.data.id;ED.ativo0=false}
+  fase='tamanhos';
+  const at=await SB.from('product_variants').select('id,size').eq('product_id',id);if(at.error)falha('Não foi possível ler os tamanhos',at.error);
+  const usados=new Set(),ins=[];
+  for(const r of rows){const m=r.id?at.data.find(x=>x.id==r.id):at.data.find(x=>!usados.has(x.id)&&(x.size||'').toLowerCase()==r.size.toLowerCase());
+   if(m){usados.add(m.id);const x=await SB.from('product_variants').update({size:r.size,stock_quantity:r.stock_quantity}).eq('id',m.id);if(x.error)falha('Não foi possível salvar o tamanho '+r.size,x.error)}
+   else ins.push({product_id:id,size:r.size,stock_quantity:r.stock_quantity})}
+  const sobra=at.data.filter(x=>!usados.has(x.id)).map(x=>x.id);
+  if(sobra.length){const x=await SB.from('product_variants').delete().in('id',sobra);if(x.error)falha('Não foi possível remover tamanhos',x.error)}
+  if(ins.length){const x=await SB.from('product_variants').insert(ins);if(x.error)falha('Não foi possível salvar os tamanhos',x.error)}
+  fase='fotos';
+  if(ED.rem.length){const x=await SB.from('product_images').delete().in('id',ED.rem.map(i=>i.id));if(x.error)falha('Não foi possível remover fotos',x.error);
+   const w=await rmArq(ED.rem.map(i=>i.url));if(w)avisos.push(w+' Remova-os em Storage > product-images.');ED.rem=[]}
+  if(ED.imgs.length&&!ED.imgs.some(i=>i.pri))ED.imgs[0].pri=true;
+  for(const[n,i]of ED.imgs.entries()){
+   if(i.id){const x=await SB.from('product_images').update({sort_order:n,is_primary:i.pri}).eq('id',i.id);if(x.error)falha('Não foi possível atualizar a foto '+(n+1),x.error)}
+   else{const nome=i.file.name,[bl,ext]=await reduz(i.file);
+    if(bl.size>10485760)throw Error('A foto "'+nome+'" passa de 10 MB mesmo depois de reduzida.');
+    const pa=id+'/'+crypto.randomUUID()+'.'+ext,up=await SB.storage.from(BUCKET).upload(pa,bl,{contentType:bl.type||i.file.type});
+    if(up.error)falha('Falha no envio da foto "'+nome+'"',up.error);
+    const url=SB.storage.from(BUCKET).getPublicUrl(pa).data.publicUrl,x=await SB.from('product_images').insert({product_id:id,image_url:url,alt_text:v.name,sort_order:n,is_primary:i.pri}).select('id').single();
+    if(x.error){const w=await rmArq([url]);if(w)avisos.push('O arquivo da foto "'+nome+'" ficou no Storage ('+pa+').');falha('Não foi possível registrar a foto "'+nome+'"',x.error)}
+    i.id=x.data.id;i.url=url;delete i.file}}
+  fase='ativação';
+  if(quer!==ED.ativo0){const x=await SB.from('products').update({is_active:quer}).eq('id',id).select('id');if(x.error||!x.data.length)falha('Não foi possível '+(quer?'ativar':'desativar')+' o produto',x.error);ED.ativo0=quer}
+  $('f').close();
+  if(avisos.length)msg('Produto salvo, mas: '+avisos.join(' '));else msg('Produto salvo.',1);
+  await carregar();
+ }catch(err){
+  msg('Erro ao salvar (etapa: '+fase+'): '+(err.message||'tente novamente.')+(avisos.length?' '+avisos.join(' '):'')+(ED.id&&!ED.ativo0?' O produto está inativo no site; corrija e salve de novo.':' Corrija e salve de novo.'));
+  if(ED.id)carregar()}
+ finally{SALVANDO=false;$('sv').disabled=$('cn').disabled=false}};
+iniciar();
+</script></body></html>
